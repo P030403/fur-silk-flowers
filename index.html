@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Generative Fur & Silk Flowers</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #canvas-stage {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+        }
+        #art-canvas, #fx-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #art-canvas {
+            z-index: 1;
+        }
+        #fx-canvas {
+            z-index: 2;
+            pointer-events: none;
+        }
+        .video-quote {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            text-shadow:
+                0 2px 14px rgba(0, 0, 0, 0.98),
+                0 0 32px rgba(0, 0, 0, 0.95),
+                0 0 8px rgba(0, 0, 0, 0.9);
+            letter-spacing: -0.015em;
+        }
+        .glass-bar {
+            background: rgba(12, 12, 14, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 38px rgba(0, 0, 0, 0.8);
+        }
+    </style>
+</head>
+<body class="bg-black text-white antialiased">
+
+    <!-- Unified Live Compositing Stage -->
+    <div id="canvas-stage">
+        <canvas id="art-canvas"></canvas>
+    </div>
+
+    <!-- Centered Viral Reel Quote -->
+    <div id="quote-overlay" class="fixed inset-0 flex flex-col items-center justify-center pointer-events-none z-10 px-6 text-center transition-opacity duration-500">
+        <p class="video-quote text-white text-2xl sm:text-3xl md:text-4xl font-medium leading-snug max-w-md">
+            Who needs flowers ?<br>If u can code them!
+        </p>
+    </div>
+
+    <!-- Minimal Bottom Control Bar -->
+    <div class="fixed bottom-5 inset-x-0 flex justify-center items-center px-3 z-20 pointer-events-none">
+        <div class="glass-bar rounded-full px-2.5 py-2 flex flex-wrap justify-center items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <!-- Trigger Flowing Wind Gust -->
+            <button id="btn-wind" class="px-3.5 py-1.5 rounded-full bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/30 text-amber-200 text-xs sm:text-sm font-medium transition active:scale-95 flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2" />
+                </svg>
+                Wind Gust
+            </button>
+
+            <!-- Re-Weave Animation -->
+            <button id="btn-regrow" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium transition active:scale-95 flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Regrow
+            </button>
+
+            <!-- Toggle Quote -->
+            <button id="btn-quote" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/85 text-xs sm:text-sm font-medium transition active:scale-95">
+                Hide Text
+            </button>
+
+            <!-- Save Artwork -->
+            <button id="btn-save" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white/90 transition active:scale-95" title="Save Artwork">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Generative Fur, Silk & Flowing Wind Sunflower Field
+         *
+         * Architecture:
+         * - 65+ distant & mid-ground background sunflowers receding into a lush, endless horizon
+         *   (layered by depth, atmospheric perspective, and subtle bokeh/fog separation)
+         * - 2 large hero foreground sunflowers (crisp frosty white edge fur & Fibonacci seed cores)
+         * - Shared archetypal fur-woven sprite pool for distant field blooms + bespoke hero sprites
+         *   so dozens of background flowers render at silky-smooth 60fps.
+         * - Every frame, the scene is composited seamlessly with a traveling multi-layered wind wave:
+         *   horizontal silk tension threads ripple, background & foreground stems sway organically
+         *   from their roots with subtle shear bend, and glowing wind-silk ribbons & pollen drift
+         *   between depth layers.
+         */
+
+        const canvas = document.getElementById('art-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let W = 0, H = 0, DPR = 1;
+        let quoteVisible = true;
+        let animId = null;
+
+        // Scene entities
+        let bgArchetypes = [];
+        let bgFieldInstances = [];
+        let fgSunflowers = [];
+        let silkThreads = [];
+        let windRibbons = [];
+        let bgMotes = [];
+        let fgMotes = [];
+
+        // Live wind physics state
+        let simTime = 0;
+        let windGust = 0;
+        let windGustTarget = 0;
+        let pointerWind = 0;
+
+        const rand = (min, max) => min + Math.random() * (max - min);
+
+        function shuffleInPlace(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = tmp;
+            }
+        }
+
+        // =========================================================================
+        // 1. MASTER SUNFLOWER PAINTER (SOURCE FOR SOBEL EDGE & FUR EXTRACTION)
+        // =========================================================================
+
+        function paintSingleSunflowerMaster(mCtx, cx, cy, radius, rot, tiltY, rootY, stemCurve, isFront) {
+            const rootX = cx + stemCurve * 0.35;
+            const ctrlX = cx + stemCurve * 0.85;
+            const ctrlY = (cy + rootY) * 0.5;
+            const stemW = Math.max(3, radius * (isFront ? 0.1 : 0.11));
+
+            // 1. Curved stem
+            mCtx.save();
+            const stemGrad = mCtx.createLinearGradient(cx - stemW, cy, rootX + stemW, rootY);
+            stemGrad.addColorStop(0, '#4c7c28');
+            stemGrad.addColorStop(0.5, '#2f5618');
+            stemGrad.addColorStop(1, '#19310b');
+
+            mCtx.strokeStyle = stemGrad;
+            mCtx.lineWidth = stemW;
+            mCtx.lineCap = 'round';
+            mCtx.beginPath();
+            mCtx.moveTo(cx, cy + radius * 0.1 * tiltY);
+            mCtx.quadraticCurveTo(ctrlX, ctrlY, rootX, rootY);
+            mCtx.stroke();
+
+            // 2. Stem leaves (keeps within sprite bounding box)
+            const drawLeaf = (t, side, leafLen) => {
+                const omt = 1 - t;
+                const lx = omt * omt * cx + 2 * omt * t * ctrlX + t * t * rootX;
+                const ly = omt * omt * cy + 2 * omt * t * ctrlY + t * t * rootY;
+                const ang = side * (0.65 + t * 0.25);
+
+                mCtx.save();
+                mCtx.translate(lx, ly);
+                mCtx.rotate(ang);
+                const lGrad = mCtx.createLinearGradient(0, 0, leafLen * side, -leafLen * 0.2);
+                lGrad.addColorStop(0, '#274913');
+                lGrad.addColorStop(0.6, '#487925');
+                lGrad.addColorStop(1, '#689d38');
+
+                mCtx.fillStyle = lGrad;
+                mCtx.beginPath();
+                mCtx.moveTo(0, 0);
+                mCtx.quadraticCurveTo(leafLen * 0.45 * side, -leafLen * 0.42, leafLen * side, -leafLen * 0.12);
+                mCtx.quadraticCurveTo(leafLen * 0.52 * side, leafLen * 0.32, 0, 0);
+                mCtx.fill();
+                mCtx.restore();
+            };
+
+            const stemSpan = Math.max(1, rootY - cy);
+            const t1 = Math.min(0.65, (radius * 1.15) / stemSpan);
+            const t2 = Math.min(0.82, (radius * 1.65) / stemSpan);
+            if (stemSpan > radius * 1.3) {
+                drawLeaf(t1, -1, radius * 0.62);
+                drawLeaf(t2, 1, radius * 0.56);
+            }
+            mCtx.restore();
+
+            // 3. Foreshortened flower head
+            mCtx.save();
+            mCtx.translate(cx, cy);
+            mCtx.rotate(rot);
+            mCtx.scale(1, tiltY);
+
+            // Sepal backing shadow
+            mCtx.fillStyle = '#1f3b0e';
+            mCtx.beginPath();
+            mCtx.arc(0, 0, radius * 0.49, 0, Math.PI * 2);
+            mCtx.fill();
+
+            // Layered petal rings (back amber -> mid gold -> front sunlit yellow)
+            const petalRings = [
+                { count: isFront ? 30 : 22, innerR: 0.38, outerR: 1.0,  w: 0.14, c0: '#9e4704', c1: '#e07a08', c2: '#f7b118' },
+                { count: isFront ? 28 : 20, innerR: 0.36, outerR: 0.93, w: 0.13, c0: '#c76406', c1: '#f5a60a', c2: '#ffd93d' },
+                { count: isFront ? 24 : 16, innerR: 0.35, outerR: 0.82, w: 0.11, c0: '#df8208', c1: '#ffc61a', c2: '#fff08a' }
+            ];
+
+            petalRings.forEach((ring, rIdx) => {
+                const offset = rIdx * 0.21;
+                for (let i = 0; i < ring.count; i++) {
+                    const a = (i / ring.count) * Math.PI * 2 + offset + Math.sin(i * 3.7 + rIdx) * 0.04;
+                    const len = radius * ring.outerR * (0.92 + 0.08 * Math.cos(i * 2.3 + rIdx));
+                    const start = radius * ring.innerR;
+                    const halfW = radius * ring.w;
+
+                    mCtx.save();
+                    mCtx.rotate(a);
+                    const pGrad = mCtx.createLinearGradient(start, 0, len, 0);
+                    pGrad.addColorStop(0, ring.c0);
+                    pGrad.addColorStop(0.55, ring.c1);
+                    pGrad.addColorStop(1, ring.c2);
+
+                    mCtx.fillStyle = pGrad;
+                    mCtx.beginPath();
+                    mCtx.moveTo(start, 0);
+                    mCtx.quadraticCurveTo((start + len) * 0.52, -halfW, len, 0);
+                    mCtx.quadraticCurveTo((start + len) * 0.52, halfW, start, 0);
+                    mCtx.fill();
+                    mCtx.restore();
+                }
+            });
+
+            // 4. Seed disc & golden floret ring
+            const discR = radius * 0.43;
+            const discGrad = mCtx.createRadialGradient(0, 0, discR * 0.08, 0, 0, discR);
+            discGrad.addColorStop(0, '#140903');
+            discGrad.addColorStop(0.68, '#2d1607');
+            discGrad.addColorStop(0.9, '#6e3b0f');
+            discGrad.addColorStop(1, '#d88b1e');
+
+            mCtx.fillStyle = discGrad;
+            mCtx.beginPath();
+            mCtx.arc(0, 0, discR, 0, Math.PI * 2);
+            mCtx.fill();
+
+            // Fibonacci spiral seeds for crisp inner Sobel luminance detail
+            const seedCount = isFront ? 220 : 110;
+            const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+            for (let i = 0; i < seedCount; i++) {
+                const t = i / seedCount;
+                const sr = discR * 0.94 * Math.sqrt(t);
+                const sa = i * goldenAngle;
+                const sx = Math.cos(sa) * sr;
+                const sy = Math.sin(sa) * sr;
+                const dotR = Math.max(1.1, radius * (0.015 + t * 0.012));
+
+                mCtx.fillStyle = t > 0.78 ? '#eab038' : t > 0.45 ? '#8a4b16' : '#3d1f0a';
+                mCtx.beginPath();
+                mCtx.arc(sx, sy, dotR, 0, Math.PI * 2);
+                mCtx.fill();
+            }
+
+            mCtx.restore();
+        }
+
+        // =========================================================================
+        // 2. INDIVIDUAL FUR-WOVEN SUNFLOWER SPRITE (WITH SOBEL EDGE FUR + WIND SWAY)
+        // =========================================================================
+
+        class FurSunflowerSprite {
+            constructor(cfg) {
+                this.anchorX = cfg.x;           // World X of flower head center
+                this.anchorY = cfg.y;           // World Y of flower head center
+                this.radius = cfg.radius;
+                this.rot = cfg.rot;
+                this.tiltY = cfg.tiltY;
+                this.isFront = cfg.isFront;
+                this.depthAlpha = cfg.depthAlpha; // 1.0 for front, 0.45..0.76 for distant background
+                this.swayAmp = cfg.swayAmp;
+                this.phase = cfg.phase;
+                this.stemCurve = cfg.stemCurve;
+
+                // Distance from flower head down to bottom root pivot
+                this.stemLen = Math.max(this.radius * 2.1, (H - this.anchorY) + this.radius * 0.35);
+                this.rootX = this.anchorX + this.stemCurve * 0.35;
+                this.rootY = this.anchorY + this.stemLen;
+
+                // Tight bounding box with generous padding for outward frosty white fur
+                this.furPad = Math.ceil(this.radius * (this.isFront ? 0.32 : 0.28) + 18);
+                this.boxW = Math.ceil(this.radius * 2.5 + this.furPad * 2 + Math.abs(this.stemCurve));
+                this.boxH = Math.ceil(this.radius * 1.25 + this.stemLen + this.furPad * 1.5);
+
+                // Local head center inside sprite canvas
+                this.localCX = this.boxW * 0.5 - this.stemCurve * 0.18;
+                this.localCY = this.radius * 1.18 + this.furPad * 0.7;
+                this.localRootX = this.localCX + this.stemCurve * 0.35;
+                this.localRootY = this.localCY + this.stemLen;
+
+                // Sprite canvas (rendered at clean resolution for buttery 60fps compositing)
+                this.spriteDPR = this.isFront ? Math.min(DPR, 1.6) : 1.0;
+                this.canvas = document.createElement('canvas');
+                this.canvas.width = Math.ceil(this.boxW * this.spriteDPR);
+                this.canvas.height = Math.ceil(this.boxH * this.spriteDPR);
+                this.sCtx = this.canvas.getContext('2d');
+                this.sCtx.setTransform(this.spriteDPR, 0, 0, this.spriteDPR, 0, 0);
+
+                // Offscreen Sobel analysis canvas (compact sampling size for fast extraction)
+                const sampleScale = this.isFront ? Math.min(1, 280 / Math.max(this.boxW, this.boxH)) : Math.min(1, 160 / Math.max(this.boxW, this.boxH));
+                this.sw = Math.max(48, Math.round(this.boxW * sampleScale));
+                this.sh = Math.max(64, Math.round(this.boxH * sampleScale));
+                this.sx = this.boxW / this.sw;
+                this.sy = this.boxH / this.sh;
+
+                const src = document.createElement('canvas');
+                src.width = this.sw;
+                src.height = this.sh;
+                const mCtx = src.getContext('2d', { willReadFrequently: true });
+                mCtx.scale(sampleScale, sampleScale);
+
+                paintSingleSunflowerMaster(
+                    mCtx,
+                    this.localCX,
+                    this.localCY,
+                    this.radius,
+                    this.rot,
+                    this.tiltY,
+                    this.localRootY,
+                    this.stemCurve,
+                    this.isFront
+                );
+
+                // Extract painterly body pixels & Sobel edge normals
+                this.bodyPixels = [];
+                this.edgePixels = [];
+                this.extractSobelData(mCtx);
+
+                // Progressive weaving counters
+                this.bodyDrawn = 0;
+                this.furDrawn = 0;
+                this.totalBody = this.isFront ? 14500 : 4800;
+                this.totalFur = this.isFront ? 8500 : 2600;
+                this.bodyBatch = this.isFront ? 260 : 120;
+                this.furBatch = this.isFront ? 150 : 75;
+            }
+
+            extractSobelData(mCtx) {
+                const img = mCtx.getImageData(0, 0, this.sw, this.sh).data;
+                const sw = this.sw, sh = this.sh;
+
+                const getA = (x, y) => {
+                    if (x < 0 || x >= sw || y < 0 || y >= sh) return 0;
+                    return img[(y * sw + x) * 4 + 3];
+                };
+                const getLum = (x, y) => {
+                    if (x < 0 || x >= sw || y < 0 || y >= sh) return 0;
+                    const i = (y * sw + x) * 4;
+                    return (0.299 * img[i] + 0.587 * img[i + 1] + 0.114 * img[i + 2]) * (img[i + 3] / 255);
+                };
+
+                for (let y = 1; y < sh - 1; y++) {
+                    for (let x = 1; x < sw - 1; x++) {
+                        const idx = (y * sw + x) * 4;
+                        const a = img[idx + 3];
+                        if (a < 25) continue;
+
+                        const r = img[idx], g = img[idx + 1], b = img[idx + 2];
+
+                        const aGX = -getA(x - 1, y - 1) + getA(x + 1, y - 1) - 2 * getA(x - 1, y) + 2 * getA(x + 1, y) - getA(x - 1, y + 1) + getA(x + 1, y + 1);
+                        const aGY = -getA(x - 1, y - 1) - 2 * getA(x, y - 1) - getA(x + 1, y - 1) + getA(x - 1, y + 1) + 2 * getA(x, y + 1) + getA(x + 1, y + 1);
+                        const aMag = Math.hypot(aGX, aGY);
+
+                        const lGX = -getLum(x - 1, y - 1) + getLum(x + 1, y - 1) - 2 * getLum(x - 1, y) + 2 * getLum(x + 1, y) - getLum(x - 1, y + 1) + getLum(x + 1, y + 1);
+                        const lGY = -getLum(x - 1, y - 1) - 2 * getLum(x, y - 1) - getLum(x + 1, y - 1) + getLum(x - 1, y + 1) + 2 * getLum(x, y + 1) + getLum(x + 1, y + 1);
+                        const lMag = Math.hypot(lGX, lGY);
+
+                        const flowAngle = lMag > 14 ? Math.atan2(lGY, lGX) + Math.PI * 0.5 : rand(0, Math.PI * 2);
+
+                        if (Math.random() < (this.isFront ? 0.65 : 0.78)) {
+                            this.bodyPixels.push({ x, y, r, g, b, angle: flowAngle });
+                        }
+
+                        if (aMag > 145) {
+                            this.edgePixels.push({
+                                x, y,
+                                nx: -aGX / aMag,
+                                ny: -aGY / aMag,
+                                r, g, b,
+                                strength: Math.min(1, aMag / 480),
+                                isOuter: true
+                            });
+                        } else if (lMag > 165 && Math.random() < 0.22) {
+                            this.edgePixels.push({
+                                x, y,
+                                nx: -lGX / lMag,
+                                ny: -lGY / lMag,
+                                r, g, b,
+                                strength: 0.48,
+                                isOuter: false
+                            });
+                        }
+                    }
+                }
+
+                shuffleInPlace(this.bodyPixels);
+                shuffleInPlace(this.edgePixels);
+            }
+
+            weaveStep(frameCount) {
+                const sCtx = this.sCtx;
+
+                // Stage A: Painterly fibrous body strokes
+                if (this.bodyPixels.length > 0 && this.bodyDrawn < this.totalBody) {
+                    const len = this.bodyPixels.length;
+                    const progress = this.bodyDrawn / this.totalBody;
+                    const scaleFactor = this.isFront ? 1.0 : 0.72;
+                    const minLen = (progress < 0.25 ? 6.5 : 3.2) * scaleFactor;
+                    const maxLen = (progress < 0.25 ? 16 : 9.5) * scaleFactor;
+                    const lineW = (progress < 0.25 ? rand(1.4, 2.5) : rand(0.65, 1.3)) * scaleFactor;
+
+                    sCtx.save();
+                    sCtx.globalCompositeOperation = 'source-over';
+                    sCtx.lineCap = 'round';
+
+                    for (let i = 0; i < this.bodyBatch; i++) {
+                        const p = this.bodyPixels[(this.bodyDrawn + i) % len];
+                        const px = p.x * this.sx + rand(-1, 1);
+                        const py = p.y * this.sy + rand(-1, 1);
+
+                        const dim = this.isFront ? 1.0 : 0.9;
+                        const jitter = rand(-12, 12);
+                        const r = Math.max(0, Math.min(255, Math.round((p.r + jitter) * dim)));
+                        const g = Math.max(0, Math.min(255, Math.round((p.g + jitter * 0.85) * dim)));
+                        const b = Math.max(0, Math.min(255, Math.round((p.b + jitter * 0.7) * dim)));
+
+                        const ang = p.angle + rand(-0.42, 0.42);
+                        const sLen = rand(minLen, maxLen);
+                        const ex = px + Math.cos(ang) * sLen;
+                        const ey = py + Math.sin(ang) * sLen;
+                        const cx = (px + ex) * 0.5 + Math.cos(ang + 1.57) * rand(-2, 2);
+                        const cy = (py + ey) * 0.5 + Math.sin(ang + 1.57) * rand(-2, 2);
+
+                        sCtx.strokeStyle = `rgba(${r},${g},${b},${progress < 0.25 ? 0.65 : 0.85})`;
+                        sCtx.lineWidth = lineW;
+                        sCtx.beginPath();
+                        sCtx.moveTo(px, py);
+                        sCtx.quadraticCurveTo(cx, cy, ex, ey);
+                        sCtx.stroke();
+                    }
+
+                    this.bodyDrawn += this.bodyBatch;
+                    sCtx.restore();
+                }
+
+                // Stage B: Signature frosty white glowing edge fur hairs
+                if (frameCount >= 10 && this.edgePixels.length > 0 && this.furDrawn < this.totalFur) {
+                    const len = this.edgePixels.length;
+                    const furScale = this.isFront ? Math.max(0.8, this.radius / 135) : Math.max(0.46, this.radius / 135);
+
+                    sCtx.save();
+                    sCtx.globalCompositeOperation = 'screen';
+                    sCtx.lineCap = 'round';
+
+                    for (let i = 0; i < this.furBatch; i++) {
+                        const e = this.edgePixels[(this.furDrawn + i) % len];
+                        const px = e.x * this.sx;
+                        const py = e.y * this.sy;
+
+                        const baseAng = Math.atan2(e.ny, e.nx);
+                        const ang = baseAng + (e.isOuter ? rand(-0.6, 0.6) : rand(-0.4, 0.4));
+                        const hairLen = (e.isOuter ? rand(8, 25) : rand(4, 12)) * furScale * (0.55 + e.strength * 0.55);
+
+                        const sx = px - Math.cos(baseAng) * rand(1, 4.5);
+                        const sy = py - Math.sin(baseAng) * rand(1, 4.5);
+                        const ex = px + Math.cos(ang) * hairLen;
+                        const ey = py + Math.sin(ang) * hairLen;
+                        const cx = (sx + ex) * 0.5 + Math.cos(ang + 1.57) * rand(-3.5, 3.5);
+                        const cy = (sy + ey) * 0.5 + Math.sin(ang + 1.57) * rand(-3.5, 3.5);
+
+                        const mixWhite = e.isOuter ? rand(0.7, 0.96) : rand(0.45, 0.78);
+                        const r = Math.min(255, Math.round(e.r * (1 - mixWhite) + 255 * mixWhite));
+                        const g = Math.min(255, Math.round(e.g * (1 - mixWhite) + 250 * mixWhite));
+                        const b = Math.min(255, Math.round(e.b * (1 - mixWhite) + 235 * mixWhite));
+
+                        const alpha = (e.isOuter ? rand(0.18, 0.5) : rand(0.08, 0.24)) * (this.isFront ? 1.0 : 0.82);
+                        const grad = sCtx.createLinearGradient(sx, sy, ex, ey);
+                        grad.addColorStop(0, `rgba(${r},${g},${b},${alpha})`);
+                        grad.addColorStop(0.65, `rgba(${r},${g},${b},${alpha * 0.72})`);
+                        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+
+                        sCtx.strokeStyle = grad;
+                        sCtx.lineWidth = (e.isOuter ? rand(0.45, 1.15) : rand(0.4, 0.8)) * (this.isFront ? 1.0 : 0.82);
+                        sCtx.beginPath();
+                        sCtx.moveTo(sx, sy);
+                        sCtx.quadraticCurveTo(cx, cy, ex, ey);
+                        sCtx.stroke();
+                    }
+
+                    this.furDrawn += this.furBatch;
+                    sCtx.restore();
+                }
+            }
+
+            /**
+             * Draws the woven sunflower with smooth, organic traveling-wave wind sway & stem bend
+             */
+            drawWithWind(mainCtx, time, gust) {
+                const spatialPhase = this.anchorX * 0.0042 + this.phase;
+                const primaryWave = Math.sin(time * 1.35 - spatialPhase);
+                const secondaryWave = Math.sin(time * 2.6 - spatialPhase * 1.4) * 0.32;
+                const microFlutter = Math.sin(time * 4.5 + this.phase * 2.1) * 0.08;
+
+                const windForce = (primaryWave + secondaryWave + microFlutter + gust * 1.35) * this.swayAmp;
+
+                const swayAngle = windForce * 0.085;
+                const shearX = -windForce * 0.048;
+                const bobY = Math.abs(windForce) * 2.8;
+
+                mainCtx.save();
+                mainCtx.globalAlpha = this.depthAlpha;
+
+                mainCtx.translate(this.rootX, this.rootY + bobY);
+                mainCtx.transform(1, 0, shearX, 1, 0, 0);
+                mainCtx.rotate(swayAngle);
+
+                mainCtx.drawImage(
+                    this.canvas,
+                    -this.localRootX,
+                    -this.localRootY,
+                    this.boxW,
+                    this.boxH
+                );
+
+                mainCtx.restore();
+            }
+        }
+
+        // =========================================================================
+        // 3. SEAMLESS FIELD LAYOUT (DENSE HORIZON FIELD + 2 FRONT HERO SUNFLOWERS)
+        // =========================================================================
+
+        function buildSunflowerField() {
+            bgArchetypes = [];
+            bgFieldInstances = [];
+            fgSunflowers = [];
+            const minDim = Math.min(W, H);
+            const isPortrait = H > W;
+
+            // 6 distinct fur-woven background sunflower archetypes
+            const archetypeSpecs = [
+                { r: minDim * 0.13, rot: -0.24, tilt: 0.88, curve: -18 },
+                { r: minDim * 0.13, rot: 0.18,  tilt: 0.82, curve: 16  },
+                { r: minDim * 0.13, rot: 0.34,  tilt: 0.91, curve: 22  },
+                { r: minDim * 0.13, rot: -0.14, tilt: 0.78, curve: -20 },
+                { r: minDim * 0.13, rot: 0.26,  tilt: 0.85, curve: 14  },
+                { r: minDim * 0.13, rot: -0.32, tilt: 0.89, curve: -15 }
+            ];
+
+            for (let i = 0; i < archetypeSpecs.length; i++) {
+                const a = archetypeSpecs[i];
+                bgArchetypes.push(new FurSunflowerSprite({
+                    x: W * 0.5,
+                    y: H * 0.4,
+                    radius: a.r,
+                    rot: a.rot,
+                    tiltY: a.tilt,
+                    isFront: false,
+                    depthAlpha: 1.0,
+                    swayAmp: 1.0,
+                    phase: i,
+                    stemCurve: a.curve
+                }));
+            }
+
+            // Dense field of 60–76 background sunflowers receding deep into the horizon
+            const totalBgFlowers = isPortrait ? 60 : 76;
+            const horizonY = isPortrait ? 0.18 : 0.21;
+            const midGroundY = isPortrait ? 0.62 : 0.66;
+
+            for (let i = 0; i < totalBgFlowers; i++) {
+                const rowProgress = i / (totalBgFlowers - 1);
+                const depthT = Math.pow(rowProgress, 0.82);
+
+                const baseY = horizonY + depthT * (midGroundY - horizonY) + rand(-0.026, 0.026);
+                const cols = isPortrait ? 7 : 10;
+                const colIdx = i % cols;
+                const xNorm = ((colIdx + 0.5) / cols) + rand(-0.062, 0.062);
+
+                const scale = (isPortrait ? 0.35 : 0.33) + depthT * (isPortrait ? 0.88 : 0.84) + rand(-0.05, 0.05);
+                const alpha = 0.24 + depthT * 0.56 + rand(-0.04, 0.04);
+
+                bgFieldInstances.push({
+                    archetype: bgArchetypes[i % bgArchetypes.length],
+                    anchorX: W * Math.max(-0.05, Math.min(1.05, xNorm)),
+                    anchorY: H * baseY,
+                    scale: Math.max(0.25, scale),
+                    depthT: depthT,
+                    alpha: Math.max(0.18, Math.min(0.84, alpha)),
+                    swayAmp: 0.45 + depthT * 0.52,
+                    phase: rand(0, Math.PI * 2),
+                    flipX: Math.random() > 0.5 ? -1 : 1
+                });
+            }
+
+            bgFieldInstances.sort((a, b) => a.depthT - b.depthT);
+
+            // Exactly 2 Hero Sunflowers in the Front
+            const fgSpecs = isPortrait
+                ? [
+                    { x: 0.33, y: 0.54, r: 0.32, rot: -0.18, tilt: 0.92, curve: -32, sway: 1.05 },
+                    { x: 0.71, y: 0.66, r: 0.31, rot: 0.24,  tilt: 0.82, curve: 34,  sway: 1.15 }
+                ]
+                : [
+                    { x: 0.36, y: 0.55, r: 0.28, rot: -0.18, tilt: 0.93, curve: -36, sway: 1.05 },
+                    { x: 0.65, y: 0.62, r: 0.27, rot: 0.22,  tilt: 0.84, curve: 38,  sway: 1.15 }
+                ];
+
+            for (let i = 0; i < fgSpecs.length; i++) {
+                const s = fgSpecs[i];
+                fgSunflowers.push(new FurSunflowerSprite({
+                    x: W * s.x,
+                    y: H * s.y,
+                    radius: minDim * s.r,
+                    rot: s.rot,
+                    tiltY: s.tilt,
+                    isFront: true,
+                    depthAlpha: 1.0,
+                    swayAmp: s.sway,
+                    phase: i * 1.15,
+                    stemCurve: s.curve
+                }));
+            }
+        }
+
+        function drawBackgroundField(mainCtx, time, gust) {
+            for (const inst of bgFieldInstances) {
+                const arch = inst.archetype;
+                const spatialPhase = inst.anchorX * 0.0042 + inst.phase;
+                const primaryWave = Math.sin(time * 1.35 - spatialPhase);
+                const secondaryWave = Math.sin(time * 2.6 - spatialPhase * 1.4) * 0.32;
+                const microFlutter = Math.sin(time * 4.5 + inst.phase * 2.1) * 0.08;
+
+                const windForce = (primaryWave + secondaryWave + microFlutter + gust * 1.35) * inst.swayAmp;
+                const swayAngle = windForce * 0.082;
+                const shearX = -windForce * 0.045;
+                const bobY = Math.abs(windForce) * 2.2 * inst.scale;
+
+                const scaledStemLen = arch.stemLen * inst.scale;
+                const rootX = inst.anchorX + arch.stemCurve * 0.35 * inst.scale * inst.flipX;
+                const rootY = inst.anchorY + scaledStemLen;
+
+                mainCtx.save();
+                mainCtx.globalAlpha = inst.alpha;
+                mainCtx.translate(rootX, rootY + bobY);
+                mainCtx.transform(1, 0, shearX, 1, 0, 0);
+                mainCtx.rotate(swayAngle);
+                mainCtx.scale(inst.scale * inst.flipX, inst.scale);
+
+                mainCtx.drawImage(
+                    arch.canvas,
+                    -arch.localRootX,
+                    -arch.localRootY,
+                    arch.boxW,
+                    arch.boxH
+                );
+                mainCtx.restore();
+            }
+        }
+
+        // =========================================================================
+        // 4. FLOWING HORIZONTAL SILK THREADS, WIND RIBBONS & POLLEN MOTES
+        // =========================================================================
+
+        function initAtmosphere() {
+            // Signature faint horizontal silk tension threads spanning the dark void
+            silkThreads = [];
+            const threadCount = 115;
+            for (let i = 0; i < threadCount; i++) {
+                silkThreads.push({
+                    y: rand(H * 0.08, H * 0.92),
+                    x1: rand(-W * 0.05, W * 0.45),
+                    x2: rand(W * 0.52, W * 1.05),
+                    alpha: rand(0.025, 0.13),
+                    width: rand(0.45, 0.95),
+                    phase: rand(0, Math.PI * 2),
+                    amp: rand(3, 12),
+                    revealAt: rand(0, 40)
+                });
+            }
+
+            // Delicate flowing wind-stream silk curves gliding between background & front
+            windRibbons = [];
+            for (let i = 0; i < 16; i++) {
+                windRibbons.push({
+                    x: rand(-W * 0.3, W),
+                    y: rand(H * 0.12, H * 0.88),
+                    len: rand(W * 0.18, W * 0.42),
+                    speed: rand(1.1, 2.6),
+                    amp: rand(10, 28),
+                    freq: rand(0.008, 0.016),
+                    phase: rand(0, Math.PI * 2),
+                    alpha: rand(0.05, 0.16)
+                });
+            }
+
+            // Depth-layered glowing golden pollen motes riding the wind
+            bgMotes = [];
+            fgMotes = [];
+            for (let i = 0; i < 42; i++) {
+                bgMotes.push({
+                    x: rand(0, W),
+                    y: rand(0, H),
+                    vx: rand(0.35, 0.95),
+                    vy: rand(-0.22, 0.12),
+                    r: rand(0.7, 1.5),
+                    phase: rand(0, Math.PI * 2)
+                });
+            }
+            for (let i = 0; i < 34; i++) {
+                fgMotes.push({
+                    x: rand(0, W),
+                    y: rand(0, H),
+                    vx: rand(0.75, 1.85),
+                    vy: rand(-0.35, 0.15),
+                    r: rand(1.1, 2.4),
+                    phase: rand(0, Math.PI * 2)
+                });
+            }
+        }
+
+        function drawSilkThreads(time, gust, frameCount) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+
+            for (const t of silkThreads) {
+                if (frameCount < t.revealAt) continue;
+                const fadeIn = Math.min(1, (frameCount - t.revealAt) / 28);
+                const wave = Math.sin(time * 1.4 + t.phase) * (t.amp + gust * 14);
+                const midX = (t.x1 + t.x2) * 0.5;
+                const midY = t.y + wave;
+
+                const grad = ctx.createLinearGradient(t.x1, t.y, t.x2, t.y);
+                grad.addColorStop(0, 'rgba(255, 245, 220, 0)');
+                grad.addColorStop(0.5, `rgba(255, 248, 232, ${t.alpha * fadeIn})`);
+                grad.addColorStop(1, 'rgba(255, 245, 220, 0)');
+
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = t.width;
+                ctx.beginPath();
+                ctx.moveTo(t.x1, t.y);
+                ctx.quadraticCurveTo(midX, midY, t.x2, t.y + wave * 0.35);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawFlowingWindRibbons(time, gust) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+
+            const speedBoost = 1 + Math.max(0, gust) * 2.2;
+            for (const r of windRibbons) {
+                r.x += r.speed * speedBoost;
+                if (r.x - r.len > W + 60) {
+                    r.x = -r.len - rand(20, 120);
+                    r.y = rand(H * 0.12, H * 0.88);
+                }
+
+                const xStart = r.x;
+                const xEnd = r.x + r.len;
+                const grad = ctx.createLinearGradient(xStart, r.y, xEnd, r.y);
+                const a = r.alpha * (0.75 + Math.max(0, gust) * 0.65);
+                grad.addColorStop(0, 'rgba(255, 246, 218, 0)');
+                grad.addColorStop(0.45, `rgba(255, 246, 218, ${a})`);
+                grad.addColorStop(0.8, `rgba(255, 224, 145, ${a * 0.7})`);
+                grad.addColorStop(1, 'rgba(255, 246, 218, 0)');
+
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = 0.9;
+                ctx.beginPath();
+                const steps = 14;
+                for (let s = 0; s <= steps; s++) {
+                    const u = s / steps;
+                    const px = xStart + u * r.len;
+                    const py = r.y + Math.sin(px * r.freq - time * 2.2 + r.phase) * (r.amp * (0.7 + Math.max(0, gust) * 0.5));
+                    if (s === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawMotes(list, time, gust, isFront) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const boost = 1 + Math.max(0, gust) * 2.8;
+
+            for (const m of list) {
+                m.x += (m.vx + Math.sin(time + m.phase) * 0.18) * boost;
+                m.y += m.vy + Math.sin(time * 1.9 + m.phase) * 0.28;
+                m.phase += 0.03;
+
+                if (m.x > W + 12) { m.x = -12; m.y = rand(0, H); }
+                if (m.y < -12) m.y = H + 12;
+                if (m.y > H + 12) m.y = -12;
+
+                const pulse = 0.18 + 0.42 * (0.5 + 0.5 * Math.sin(m.phase));
+                const alpha = pulse * (isFront ? 0.95 : 0.52);
+                const rad = m.r * (isFront ? 3.8 : 3.0);
+
+                const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, rad);
+                g.addColorStop(0, `rgba(255, 252, 230, ${alpha})`);
+                g.addColorStop(0.5, `rgba(255, 205, 75, ${alpha * 0.45})`);
+                g.addColorStop(1, 'rgba(255, 180, 40, 0)');
+
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, rad, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 5. LIFECYCLE, ANIMATION LOOP & INTERACTIVE WIND CONTROLS
+        // =========================================================================
+
+        let frameCount = 0;
+
+        function setupCanvas() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.floor(W * DPR);
+            canvas.height = Math.floor(H * DPR);
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        }
+
+        function startScene() {
+            if (animId) cancelAnimationFrame(animId);
+            frameCount = 0;
+            windGust = 0.35;
+            windGustTarget = 0;
+
+            buildSunflowerField();
+            initAtmosphere();
+            loop();
+        }
+
+        function triggerWindGust(strength = 1.45) {
+            windGustTarget = Math.min(2.2, windGustTarget + strength);
+        }
+
+        function loop() {
+            frameCount++;
+            simTime += 0.016;
+
+            // Smooth organic wind gust swell & natural decay
+            windGust += (windGustTarget + pointerWind - windGust) * 0.045;
+            windGustTarget *= 0.972;
+            pointerWind *= 0.94;
+
+            // 1. Progressive fur & fiber weaving inside each offscreen sunflower sprite
+            for (const f of bgArchetypes) f.weaveStep(frameCount);
+            for (const f of fgSunflowers) f.weaveStep(frameCount);
+
+            // 2. Clear main stage to pure pitch black
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, W, H);
+
+            // 3. Subtle warm-amber horizon & field canopy glow behind the dense sunflower field
+            const horizonGlow = ctx.createLinearGradient(0, H * 0.14, 0, H * 0.95);
+            horizonGlow.addColorStop(0, 'rgba(0, 0, 0, 0)');
+            horizonGlow.addColorStop(0.22, 'rgba(42, 26, 4, 0.24)');
+            horizonGlow.addColorStop(0.55, 'rgba(22, 28, 6, 0.34)');
+            horizonGlow.addColorStop(1, 'rgba(5, 10, 2, 0.55)');
+            ctx.fillStyle = horizonGlow;
+            ctx.fillRect(0, 0, W, H);
+
+            // 4. Flowing horizontal silk tension threads
+            drawSilkThreads(simTime, windGust, frameCount);
+
+            // 5. Dense receding field of 60+ background sunflowers swaying in the traveling wind wave
+            drawBackgroundField(ctx, simTime, windGust);
+
+            // 6. Mid-depth seamless atmospheric haze, flowing wind ribbons & drifting pollen
+            const haze = ctx.createRadialGradient(W * 0.5, H * 0.45, Math.min(W, H) * 0.1, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+            haze.addColorStop(0, 'rgba(0, 0, 0, 0.12)');
+            haze.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+            ctx.fillStyle = haze;
+            ctx.fillRect(0, 0, W, H);
+
+            drawFlowingWindRibbons(simTime, windGust);
+            drawMotes(bgMotes, simTime, windGust, false);
+
+            // 7. 2 Crisp Hero Sunflowers in the foreground swaying smoothly in the breeze
+            for (const f of fgSunflowers) {
+                f.drawWithWind(ctx, simTime, windGust);
+            }
+
+            // 8. Foreground glowing golden pollen riding the wind
+            drawMotes(fgMotes, simTime, windGust, true);
+
+            animId = requestAnimationFrame(loop);
+        }
+
+        function bindControls() {
+            const btnWind = document.getElementById('btn-wind');
+            const btnRegrow = document.getElementById('btn-regrow');
+            const btnQuote = document.getElementById('btn-quote');
+            const btnSave = document.getElementById('btn-save');
+            const quoteOverlay = document.getElementById('quote-overlay');
+
+            btnWind.addEventListener('click', () => triggerWindGust(1.5));
+            btnRegrow.addEventListener('click', () => startScene());
+
+            btnQuote.addEventListener('click', () => {
+                quoteVisible = !quoteVisible;
+                quoteOverlay.style.opacity = quoteVisible ? '1' : '0';
+                btnQuote.textContent = quoteVisible ? 'Hide Text' : 'Show Text';
+            });
+
+            btnSave.addEventListener('click', () => {
+                const link = document.createElement('a');
+                link.download = 'flowing-fur-sunflowers.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+
+            // Tap or swipe horizontally on the canvas to send a live breeze through the field
+            let lastX = null;
+            canvas.addEventListener('pointerdown', (e) => {
+                lastX = e.clientX;
+                triggerWindGust(0.75);
+            });
+            canvas.addEventListener('pointermove', (e) => {
+                if (lastX !== null) {
+                    const dx = e.clientX - lastX;
+                    pointerWind = Math.max(-1.4, Math.min(1.6, dx * 0.035));
+                    lastX = e.clientX;
+                }
+            });
+            window.addEventListener('pointerup', () => { lastX = null; });
+
+            let resizeTimer = null;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    setupCanvas();
+                    startScene();
+                }, 180);
+            });
+        }
+
+        window.onload = function () {
+            try {
+                setupCanvas();
+                bindControls();
+                startScene();
+            } catch (err) {
+                console.error('Initialization error:', err);
+            }
+        };
+    </script>
+</body>
+</html>
